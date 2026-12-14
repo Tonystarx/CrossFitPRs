@@ -59,10 +59,6 @@ main{overflow-x:hidden}
 .t-head .sh:not(:first-child){justify-content:flex-end;text-align:right}
 .t-head .sh.on{color:var(--cream)}
 .t-head .sh .ar{color:var(--red-hi);font-size:9px;letter-spacing:0}
-.t-tools{display:flex;justify-content:flex-end;padding-top:8px}
-.reset{background:none;border:1px solid var(--line);color:var(--muted);font-size:9px;letter-spacing:.22em;text-transform:uppercase;padding:4px 8px}
-.reset:disabled{opacity:.35}
-.reset:not(:disabled){border-color:var(--red);color:var(--cream)}
 .t-row{width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--cream);text-align:left;padding:10px 0;touch-action:manipulation}
 .t-row:last-child{border-bottom:none}
 .t-row:active{background:var(--red-faint)}
@@ -537,8 +533,7 @@ function renderTable(){
       const ar = on ? `<span class="ar">${st.dir === 1 ? '&#9650;' : '&#9660;'}</span>` : '';
       return `<button class="sh${on ? ' on' : ''}" data-sort="${col}" data-kind="${kind}" aria-label="Sort by ${text}">${text}${ar}</button>`;
     };
-    return `<div class="t-tools"><button class="reset" data-reset="${kind}"${st.col ? '' : ' disabled'}>&#8634; Reset</button></div>` +
-           `<div class="t-head">${h('name', lbl)}${h('best', 'All-Time PR')}${h('last', 'Last')}</div>`;
+    return `<div class="t-head">${h('name', lbl)}${h('best', 'All-Time PR')}${h('last', 'Last')}</div>`;
   };
   const lifts = sortedList('lift'), times = sortedList('time');
   $('tblLifts').innerHTML = head('lift', 'Exercise') + (lifts.length ? lifts.map(rowHTML).join('') : `<div class="empty-note">No lifts yet.</div>`);
@@ -546,7 +541,6 @@ function renderTable(){
 }
 document.querySelector('#view-prs').addEventListener('click', ev => {
   const sh = ev.target.closest('[data-sort]'); if (sh){ cycleSort(sh.dataset.kind, sh.dataset.sort); return; }
-  const rs = ev.target.closest('[data-reset]'); if (rs){ sortState[rs.dataset.reset] = {col:null, dir:1}; saveSort(); renderTable(); return; }
   const r = ev.target.closest('[data-open]'); if (!r) return;
   const ex = exById(r.dataset.open); if (!ex) return;
   if (ex.murph) showView('murph', 1); else openDetail(ex.id);
