@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PRs">
+<meta name="theme-color" content="#000000">
+<title>CrossFit PRs</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#070707; --panel:#121212; --panel2:#1a1a1a; --line:#2b2b2b;
+  --red:#D40000; --red-hi:#ff2a1f; --red-dk:#5c0000; --red-faint:#260707;
+  --cream:#f3ecdc; --muted:#8f887c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--cream);
+  font-family:"Futura","Avenir Next","Century Gothic","Trebuchet MS",sans-serif;}
+body{min-height:100vh;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(212,0,0,.18), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 22px),
+    var(--bg);}
+button{font:inherit;cursor:pointer}
+main{overflow-x:hidden}
+#app{max-width:520px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 16px) 14px calc(86px + env(safe-area-inset-bottom));}
+
+/* Title */
+.title{text-align:center;margin:6px 0 2px}
+.title h1{margin:0;font-size:24px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;padding-left:.34em}
+.title .sub{font-size:10px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase;margin-top:6px}
+.title .orn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+.title .orn i{display:block;height:4px;width:70px;border-top:1px solid var(--red);border-bottom:1px solid rgba(212,0,0,.4)}
+.title .orn b{display:block;width:8px;height:8px;background:var(--red);transform:rotate(45deg)}
+
+/* Deco section rule */
+.rule{display:flex;align-items:center;gap:10px;color:var(--red);font-size:11px;letter-spacing:.32em;
+  text-transform:uppercase;margin:22px 0 10px}
+.rule::before,.rule::after{content:"";flex:1;height:4px;border-top:1px solid var(--red);border-bottom:1px solid rgba(212,0,0,.4)}
+
+/* Cards */
+.card{position:relative;background:linear-gradient(180deg,#151515,#0d0d0d);border:1px solid #3a0a0a;padding:16px;margin-bottom:12px}
+.card::before,.card::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--red);pointer-events:none}
+.card::before{top:-1px;left:-1px;border-right:none;border-bottom:none}
+.card::after{bottom:-1px;right:-1px;border-left:none;border-top:none}
+.card.tight{padding:6px 12px}
+
+/* PR table */
+.t-head,.t-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.t-head{font-size:9px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase;padding:10px 0 8px;border-bottom:1px solid var(--red)}
+.t-head span:not(:first-child){text-align:right}
+.t-row{width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--cream);text-align:left;padding:10px 0;touch-action:manipulation}
+.t-row:last-child{border-bottom:none}
+.t-row:active{background:var(--red-faint)}
+.t-name{font-size:14px;letter-spacing:.04em;line-height:1.25;display:flex;align-items:center;gap:6px;min-width:0}
+.t-name .chev{color:var(--red);font-size:16px;line-height:1}
+.t-cell{text-align:right;line-height:1.15}
+.t-val{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-val .u{font-size:9px;font-weight:400;color:var(--muted);letter-spacing:.1em;margin-left:2px}
+.t-date{display:block;font-size:10px;color:var(--muted);letter-spacing:.04em;margin-top:2px;font-variant-numeric:tabular-nums}
+.est{color:var(--red-hi);font-weight:700;margin-left:1px}
+.t-empty{color:#4a4a4a}
+.foot-legend{font-size:11px;color:var(--muted);letter-spacing:.06em;text-align:center;margin:4px 0 0;line-height:1.6}
+.foot-legend .est{margin:0 2px 0 0}
+
+/* Tiles */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--red);padding:12px;min-width:0}
+.tile-label{font-size:9px;letter-spacing:.26em;color:var(--muted);text-transform:uppercase}
+.tile-val{font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile-val small{font-size:12px;font-weight:400;color:var(--muted);letter-spacing:.1em}
+.tile-sub{font-size:11px;color:var(--muted);margin-top:3px;min-height:14px}
+.tile-sub.good{color:var(--cream)}
+.tile-sub.warn{color:var(--red-hi)}
+
+/* Buttons + inputs */
+.chamfer{clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.btn{display:block;width:100%;height:54px;border:none;background:var(--red);color:#fff;font-size:14px;
+  letter-spacing:.35em;text-transform:uppercase;margin-top:10px;touch-action:manipulation}
+.btn:active{background:var(--red-hi)}
+.btn:disabled{background:#2c0909;color:#6d5050}
+.btn.ghost{background:var(--panel2);color:var(--cream)}
+.btn.small{height:44px;font-size:12px}
+.icon-btn{background:none;border:1px solid var(--line);color:var(--cream);font-size:10px;letter-spacing:.16em;padding:7px 9px;margin-left:6px}
+.icon-btn:active{border-color:var(--red)}
+.back{background:none;border:none;color:var(--muted);font-size:11px;letter-spacing:.26em;text-transform:uppercase;padding:6px 0}
+.back b{color:var(--red);font-size:16px;margin-right:6px}
+.d-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 14px}
+.d-name{font-size:21px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+
+.f-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.f-row:last-of-type{border-bottom:none}
+.f-row label,.f-lab{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);flex:0 0 auto}
+.inp{background:var(--panel2);border:1px solid var(--line);color:var(--cream);font:inherit;font-size:17px;padding:8px 10px;border-radius:0;
+  -webkit-appearance:none;appearance:none;min-width:0}
+.inp:focus{outline:none;border-color:var(--red)}
+.inp.big{font-size:30px;font-weight:700;text-align:center;width:100%;padding:8px}
+.inp.num{width:74px;text-align:center;font-size:24px;font-weight:700}
+.inp.date{width:160px;text-align:right;min-height:40px}
+.inp.text{flex:1;max-width:220px}
+.inp.wide{width:100%;max-width:none}
+.big-wrap{display:flex;align-items:center;gap:10px;padding-bottom:6px}
+.big-wrap .u{font-size:12px;letter-spacing:.2em;color:var(--muted)}
+.time-wrap{display:flex;align-items:center;justify-content:center;gap:6px;padding-bottom:6px}
+.time-wrap .colon{font-size:30px;font-weight:700;color:var(--red)}
+.time-wrap .u{font-size:9px;letter-spacing:.2em;color:var(--muted);display:block;text-align:center;margin-top:3px}
+.chk{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cream)}
+.chk input{-webkit-appearance:none;appearance:none;width:22px;height:22px;border:1px solid var(--red);background:var(--panel2);margin:0;display:grid;place-content:center;flex:0 0 auto}
+.chk input:checked{background:var(--red)}
+.chk input:checked::after{content:"*";color:#fff;font-weight:700;font-size:16px;line-height:1;margin-top:4px}
+.chk.mod input:checked::after{content:"✕";font-size:12px;margin-top:0}
+.seg{display:flex;border:1px solid var(--red);margin:4px 0 8px}
+.seg button{flex:1;background:none;border:none;color:var(--cream);font-size:11px;letter-spacing:.2em;padding:10px 0;text-transform:uppercase}
+.seg button.on{background:var(--red);color:#fff}
+
+/* History rows */
+.h-row{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:4px}
+.h-row:last-child{border-bottom:none}
+.h-left{flex:1;min-width:0}
+.h-date{font-size:13px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.h-note{font-size:11px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.h-val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.h-val .u{font-size:9px;font-weight:400;color:var(--muted);letter-spacing:.1em;margin-left:2px}
+.h-delta{display:block;font-size:10px;font-weight:400;color:var(--muted);letter-spacing:.04em}
+.badge{display:inline-block;font-size:8px;letter-spacing:.2em;padding:2px 5px 1px;margin-left:6px;vertical-align:middle;border:1px solid var(--red);color:var(--red-hi);font-weight:400}
+.badge.pr{background:var(--red);color:#fff;border-color:var(--red)}
+.empty-note{color:var(--muted);font-size:13px;text-align:center;padding:10px 0}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+
+/* Percent table */
+.pct-head{font-size:11px;color:var(--muted);letter-spacing:.06em;margin-bottom:8px;line-height:1.5}
+.pct-head b{color:var(--cream);font-size:13px}
+.pct-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+.pct-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.pct-row span{font-size:11px;letter-spacing:.16em;color:var(--muted)}
+.pct-row b{font-size:17px}
+.pct-row b small{font-size:10px;font-weight:400;color:var(--muted);margin-left:2px}
+.pct-row.top b{color:var(--red-hi)}
+
+/* Murph graph */
+#mGraph{width:100%;display:block;touch-action:manipulation}
+.readout{font-size:12px;color:var(--cream);text-align:center;min-height:16px;margin-bottom:6px;letter-spacing:.06em}
+.g-axis{font-size:9px;fill:var(--muted);font-family:inherit}
+.g-grid{stroke:#232323;stroke-width:1}
+.g-line{fill:none;stroke:var(--red);stroke-width:2}
+.g-pr{fill:none;stroke:var(--cream);stroke-width:1.2;stroke-dasharray:4 3;opacity:.8}
+.g-lbl{font-size:10px;fill:var(--cream);font-family:inherit;font-weight:700}
+.g-sel{fill:none;stroke:var(--cream);stroke-width:1.5}
+.g-legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:10px;color:var(--muted);letter-spacing:.1em;margin-top:8px}
+.g-legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.dot.pr{background:var(--red);box-shadow:0 0 0 2px var(--cream)}
+.dot.mod{background:none;border:1.5px solid var(--red)}
+.dash{display:inline-block;width:16px;border-top:1.5px dashed var(--cream)}
+
+/* Tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;z-index:40;
+  background:rgba(7,7,7,.96);border-top:1px solid var(--red);padding-bottom:env(safe-area-inset-bottom);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tabbar-inner{display:flex;width:100%;max-width:520px}
+.tab{flex:1;background:none;border:none;color:var(--muted);font-size:9px;letter-spacing:.24em;text-transform:uppercase;
+  padding:10px 0 9px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
+.tab.on{color:var(--cream)}
+.tab.on svg{stroke:var(--red-hi)}
+
+/* Modal + toast */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal[hidden]{display:none}
+.modal-card{width:100%;max-width:380px;max-height:88vh;overflow:auto}
+.modal-title{font-size:13px;letter-spacing:.3em;text-transform:uppercase;margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;
+  background:#161616;border:1px solid var(--red);padding:10px 14px;display:flex;gap:16px;align-items:center;font-size:13px;
+  max-width:92vw;letter-spacing:.04em}
+.toast[hidden]{display:none}
+.toast button{background:none;border:none;color:var(--red-hi);font-size:12px;letter-spacing:.2em;text-transform:uppercase;padding:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <main>
+    <!-- PR TABLE -->
+    <section class="view" id="view-prs">
+      <div class="title"><h1>CrossFit PRs</h1><div class="sub">All-Time &amp; Last Lifted</div><div class="orn"><i></i><b></b><i></i></div></div>
+      <div class="rule">Lifts</div>
+      <div class="card tight" id="tblLifts"></div>
+      <div class="rule">Benchmarks &amp; Cardio</div>
+      <div class="card tight" id="tblTimes"></div>
+      <div class="foot-legend"><span class="est">*</span>Estimated &middot; used for percentage work<br>Tap a row to log, edit, or see history</div>
+      <button class="btn chamfer small ghost" id="addExBtn" style="margin-top:16px">Add Exercise</button>
+    </section>
+
+    <!-- EXERCISE DETAIL (sub-page of PRs) -->
+    <section class="view" id="view-detail" hidden></section>
+
+    <!-- MURPH -->
+    <section class="view" id="view-murph" hidden>
+      <div class="title"><h1>Murph</h1><div class="sub">Time by Year</div><div class="orn"><i></i><b></b><i></i></div></div>
+      <div class="rule">Change Over Time</div>
+      <div class="card">
+        <div class="readout" id="mReadout"></div>
+        <svg id="mGraph" height="240"></svg>
+        <div class="g-legend"><span><i class="dot"></i>Year</span><span><i class="dot pr"></i>All-time PR</span><span><i class="dot mod"></i>Modified</span><span><i class="dash"></i>PR line</span></div>
+      </div>
+      <div class="grid2" id="mTiles"></div>
+      <div class="rule">Log a Year</div>
+      <div class="card" id="mForm"></div>
+      <div class="rule">By Year</div>
+      <div class="card" id="mList"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings" hidden>
+      <div class="rule" style="margin-top:4px">Data</div>
+      <div class="card">
+        <button class="btn chamfer small ghost" id="exportBtn">Export Backup (JSON)</button>
+        <button class="btn chamfer small ghost" id="importBtn">Import Backup</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <div class="note">Data is stored on this device only. Export a backup periodically.<br>
+          All-time PR is the heaviest lift (or fastest time) you have logged. Last is the most recent entry by date. Entries marked Modified (Murph only) stay in history and the graph but never count as the PR.<br>
+          Percentages round to the nearest 5 lb. Dates use US Eastern time.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab on" data-view="prs"><svg viewBox="0 0 24 24"><path d="M2 12h20"/><rect x="4" y="7" width="3" height="10"/><rect x="17" y="7" width="3" height="10"/><path d="M2 9.5v5M22 9.5v5"/></svg>PRs</button>
+    <button class="tab" data-view="murph"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M4 17l5-6 4 3 7-9"/><circle cx="20" cy="5" r="1.2"/></svg>Murph</button>
+    <button class="tab" data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
+  </div>
+</nav>
+
+<div class="modal" id="modal" hidden><div class="card modal-card" id="modalCard"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Dates (US Eastern) ---------- */
+const TZ = 'America/New_York';
+const STORE = 'crossfitPRs.v1';
+const keyFmt = new Intl.DateTimeFormat('en-US', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'});
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dayKey(ts){ const p = {}; for (const x of keyFmt.formatToParts(new Date(ts))) p[x.type] = x.value; return `${p.year}-${p.month}-${p.day}`; }
+const todayKey = () => dayKey(Date.now());
+const thisYear = () => +todayKey().slice(0, 4);
+const isKey = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+function fmtShort(k){ const [y,m,d] = k.split('-').map(Number); return `${m}/${d}/${String(y).slice(2)}`; }
+function fmtLong(k){ const [y,m,d] = k.split('-').map(Number); return `${MON[m-1]} ${d}, ${y}`; }
+
+/* ---------- Formatting ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtLb = v => (Math.round(v * 10) / 10).toString();
+function fmtTime(sec){
+  sec = Math.round(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`;
+}
+function fmtDelta(sec){ const sign = sec < 0 ? '−' : sec > 0 ? '+' : '±'; return sign + fmtTime(Math.abs(sec)); }
+const fmtVal = (ex, v) => ex.kind === 'time' ? fmtTime(v) : fmtLb(v);
+const unit = ex => ex.kind === 'time' ? '' : '<span class="u">LB</span>';
+const estMark = e => e && e.est ? '<span class="est">*</span>' : '';
+function whenText(e){ if (!e) return ''; if (e.date) return fmtShort(e.date); if (e.year) return String(e.year); return '—'; }
+function whenLong(e){ if (e.date) return fmtLong(e.date); if (e.year) return String(e.year); return 'No date'; }
+
+/* ---------- Seed (from Anthony's list) ---------- */
+const L = (name, value, date, est, note) => ({name, kind:'lift', entries:[{value, date, est:!!est, note:note || ''}]});
+const T = (name, value, date, note) => ({name, kind:'time', entries:[{value, date, note:note || ''}]});
+const MS = (m, s) => m * 60 + s;
+function seed(){
+  const list = [
+    L('Clean & Jerk', 195, '2021-06-22'),
+    L('Clean', 205, '2020-06-11'),
+    L('Squat Clean', 185, '2026-11-03'),
+    L('Squat Clean & Jerk', 185, null),
+    L('Hang Squat Clean', 185, '2021-07-29'),
+    L('Hang Clean', 195, '2021-10-12'),
+    L('Deadlift', 320, '2021-08-12'),
+    L('Snatch', 155, '2024-01-10', true),
+    L('Squat Snatch', 155, '2021-08-06', true),
+    L('Hang Snatch', 165, null, true),
+    L('Hang Squat Snatch', 165, '2021-09-24', true),
+    L('Back Squat', 255, '2025-12-16'),
+    L('OH Squat', 165, '2020-06-01', true),
+    L('Front Squat', 215, '2020-05-28'),
+    L('Shoulder Press', 135, '2020-04-16'),
+    L('Push Press', 165, '2022-08-12', true),
+    L('Thruster', 185, '2021-06-29'),
+    L('Cluster', 165, '2020-04-20'),
+    L('Bench Press', 175, '2026-05-22'),
+    {name:'Murph', kind:'time', murph:true, entries:[
+      {year:2016, value:MS(49,50)},
+      {year:2022, value:MS(45,54), note:'Bike 3 miles', mod:true},
+      {year:2023, value:MS(57,0)},
+      {year:2024, value:MS(52,1)},
+      {year:2025, value:MS(54,50)},
+      {year:2026, value:MS(53,33)}
+    ]},
+    T('1 Mile Run', MS(6,29), null, 'In rain'),
+    T('2000m Row', MS(7,40), '2020-05-28'),
+    T('5K Row', MS(21,46), null),
+    T('Grace', MS(5,41), '2021-08-11')
+  ];
+  let ts = 1;
+  return normalize({version:1, exercises:list.map(x => ({...x, entries:x.entries.map(e => ({...e, ts:ts++}))}))});
+}
+
+/* ---------- Data ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const posNum = n => typeof n === 'number' && isFinite(n) && n > 0;
+function normalize(d){
+  if (!d || !Array.isArray(d.exercises)) return null;
+  const exercises = [];
+  let murphSeen = false;
+  for (const x of d.exercises){
+    if (!x || typeof x.name !== 'string' || !x.name.trim() || (x.kind !== 'lift' && x.kind !== 'time') || !Array.isArray(x.entries)) return null;
+    const murph = !!x.murph && !murphSeen && x.kind === 'time';
+    if (murph) murphSeen = true;
+    const entries = [];
+    for (const e of x.entries){
+      if (!e || !posNum(e.value)) return null;
+      const date = isKey(e.date) ? e.date : null;
+      const year = Number.isInteger(e.year) && e.year > 1900 && e.year < 3000 ? e.year : null;
+      entries.push({id: typeof e.id === 'string' ? e.id : uid(), value:e.value, date, year: date ? null : year,
+        est: x.kind === 'lift' && !!e.est, mod: murph && !!e.mod, note: typeof e.note === 'string' ? e.note.slice(0, 120) : '',
+        ts: typeof e.ts === 'number' ? e.ts : Date.now()});
+    }
+    exercises.push({id: typeof x.id === 'string' ? x.id : uid(), name:x.name.trim().slice(0, 40), kind:x.kind, murph, entries});
+  }
+  if (!murphSeen) exercises.push({id:uid(), name:'Murph', kind:'time', murph:true, entries:[]});
+  return {version:1, exercises};
+}
+function load(){
+  try { const raw = localStorage.getItem(STORE); if (raw){ const d = normalize(JSON.parse(raw)); if (d) return d; } } catch(e) {}
+  return seed();
+}
+function save(){ try { localStorage.setItem(STORE, JSON.stringify(data)); } catch(e) { toast('Could not save on this device'); } }
+let data = load();
+save();
+
+const exById = id => data.exercises.find(x => x.id === id);
+const murphEx = () => data.exercises.find(x => x.murph);
+const sortKey = e => e.date || (e.year ? `${e.year}-99-99` : '');
+const byWhen = (a, b) => { const ka = sortKey(a), kb = sortKey(b); return ka < kb ? -1 : ka > kb ? 1 : a.ts - b.ts; };
+function better(ex, a, b){ return ex.kind === 'time' ? a < b : a > b; }
+function bestOf(ex){
+  let best = null;
+  for (const e of [...ex.entries].sort(byWhen)){ if (e.mod) continue; if (!best || better(ex, e.value, best.value)) best = e; }
+  return best;
+}
+function lastOf(ex){ const s = [...ex.entries].sort(byWhen); return s.length ? s[s.length - 1] : null; }
+
+/* ---------- UI helpers ---------- */
+const $ = id => document.getElementById(id);
+let toastTimer = null;
+function toast(msg, actionLabel, action){
+  const el = $('toast'); el.innerHTML = '';
+  const span = document.createElement('span'); span.textContent = msg; el.appendChild(span);
+  if (actionLabel){
+    const b = document.createElement('button'); b.textContent = actionLabel;
+    b.onclick = () => { el.hidden = true; clearTimeout(toastTimer); action(); };
+    el.appendChild(b);
+  }
+  el.hidden = false; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, actionLabel ? 6000 : 2400);
+}
+function openModal(html, bind){ const c = $('modalCard'); c.innerHTML = html; $('modal').hidden = false; bind && bind(c); }
+function closeModal(){ $('modal').hidden = true; $('modalCard').innerHTML = ''; }
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function tile(label, val, sub, cls){
+  return `<div class="tile"><div class="tile-label">${label}</div><div class="tile-val">${val}</div><div class="tile-sub${cls ? ' ' + cls : ''}">${sub || ''}</div></div>`;
+}
+
+/* ---------- Entry form (shared by log + edit) ---------- */
+function entryFormHTML(ex, e, opts){
+  const o = opts || {};
+  let h = '';
+  if (ex.kind === 'lift'){
+    h += `<div class="big-wrap"><input class="inp big" id="fVal" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${e ? fmtLb(e.value) : ''}"><span class="u">LB</span></div>`;
+  } else {
+    const v = e ? Math.round(e.value) : null;
+    h += `<div class="time-wrap"><div><input class="inp num" id="fMin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="${v != null ? Math.floor(v / 60) : ''}"><span class="u">MIN</span></div>` +
+         `<span class="colon">:</span><div><input class="inp num" id="fSec" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="00" value="${v != null ? String(v % 60).padStart(2, '0') : ''}"><span class="u">SEC</span></div></div>`;
+  }
+  if (ex.murph){
+    h += `<div class="f-row"><label for="fYear">Year</label><input class="inp num" id="fYear" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="${e ? e.year || '' : thisYear()}"></div>`;
+  } else {
+    h += `<div class="f-row"><label for="fDate">Date</label><input class="inp date" id="fDate" type="date" max="${todayKey()}" value="${e ? e.date || '' : todayKey()}"></div>`;
+  }
+  h += `<div class="f-row"><label for="fNote">Note</label><input class="inp text" id="fNote" type="text" maxlength="120" autocomplete="off" placeholder="Optional" value="${e ? esc(e.note) : ''}"></div>`;
+  if (ex.kind === 'lift') h += `<div class="f-row"><label class="chk"><input type="checkbox" id="fEst"${e && e.est ? ' checked' : ''}>Estimated</label></div>`;
+  if (ex.murph) h += `<div class="f-row"><label class="chk mod"><input type="checkbox" id="fMod"${e && e.mod ? ' checked' : ''}>Modified &middot; not a PR</label></div>`;
+  if (o.allowNoDate && !ex.murph) h += `<div class="note" style="margin-top:4px">Clear the date to leave it undated.</div>`;
+  return h;
+}
+function bindFormInputs(root){
+  const v = root.querySelector('#fVal');
+  if (v) v.addEventListener('input', () => { v.value = v.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 6); });
+  for (const id of ['#fMin', '#fSec', '#fYear']){
+    const el = root.querySelector(id);
+    if (el) el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, id === '#fYear' ? 4 : id === '#fMin' ? 3 : 2); });
+  }
+}
+function readForm(ex, root, requireDate){
+  const out = {note:(root.querySelector('#fNote').value || '').trim().slice(0, 120)};
+  if (ex.kind === 'lift'){
+    const v = parseFloat(root.querySelector('#fVal').value);
+    if (!posNum(v) || v > 2000){ return {err:'Enter a weight above zero', focus:'#fVal'}; }
+    out.value = Math.round(v * 10) / 10;
+    out.est = root.querySelector('#fEst').checked;
+  } else {
+    const m = parseInt(root.querySelector('#fMin').value || '0', 10), s = parseInt(root.querySelector('#fSec').value || '0', 10);
+    if (s > 59) return {err:'Seconds must be 0–59', focus:'#fSec'};
+    const t = m * 60 + s;
+    if (!posNum(t)) return {err:'Enter a time above zero', focus:'#fMin'};
+    out.value = t;
+  }
+  if (ex.murph){
+    const y = parseInt(root.querySelector('#fYear').value, 10);
+    if (!(y >= 1990 && y <= thisYear())) return {err:`Enter a year from 1990 to ${thisYear()}`, focus:'#fYear'};
+    out.year = y; out.date = null;
+    out.mod = root.querySelector('#fMod').checked;
+  } else {
+    const d = root.querySelector('#fDate').value;
+    if (d && (!isKey(d) || d > todayKey())) return {err:'Pick a date up to today', focus:'#fDate'};
+    if (!d && requireDate) return {err:'Pick a date', focus:'#fDate'};
+    out.date = d || null; out.year = null;
+  }
+  return out;
+}
+
+/* ---------- Actions ---------- */
+function addEntry(ex, f){
+  const prevBest = bestOf(ex);
+  const e = {id:uid(), value:f.value, date:f.date, year:f.year, est:!!f.est, mod:!!f.mod, note:f.note, ts:Date.now()};
+  ex.entries.push(e); save();
+  const nowBest = bestOf(ex);
+  if (nowBest === e && prevBest && better(ex, e.value, prevBest.value)) toast(`New PR: ${fmtVal(ex, e.value)}${ex.kind === 'lift' ? ' lb' : ''}`);
+  else toast(`Logged ${fmtVal(ex, e.value)}${ex.kind === 'lift' ? ' lb' : ''}`);
+  renderAll();
+}
+function updateEntry(ex, id, f){
+  const e = ex.entries.find(x => x.id === id); if (!e) return;
+  Object.assign(e, {value:f.value, date:f.date, year:f.year, est:!!f.est, mod:!!f.mod, note:f.note});
+  save(); renderAll(); toast('Entry updated');
+}
+function deleteEntry(ex, id){
+  const i = ex.entries.findIndex(x => x.id === id); if (i < 0) return;
+  const [removed] = ex.entries.splice(i, 1);
+  save(); renderAll();
+  toast(`Deleted ${fmtVal(ex, removed.value)}`, 'Undo', () => { ex.entries.push(removed); save(); renderAll(); });
+}
+function openEditEntry(exId, id){
+  const ex = exById(exId); if (!ex) return;
+  const e = ex.entries.find(x => x.id === id); if (!e) return;
+  openModal(
+    `<div class="modal-title">Edit Entry</div><div class="modal-sub">${esc(ex.name)} &middot; ${whenLong(e)}</div>` +
+    entryFormHTML(ex, e, {allowNoDate:true}) +
+    `<div class="row2"><button class="btn chamfer small ghost" id="eCancel">Cancel</button><button class="btn chamfer small" id="eSave">Save</button></div>` +
+    `<button class="btn chamfer small ghost" id="eDel">Delete Entry</button>`,
+    c => {
+      bindFormInputs(c);
+      c.querySelector('#eCancel').onclick = closeModal;
+      c.querySelector('#eDel').onclick = () => { closeModal(); deleteEntry(ex, id); };
+      c.querySelector('#eSave').onclick = () => {
+        const f = readForm(ex, c, false);
+        if (f.err){ toast(f.err); const el = c.querySelector(f.focus); el && el.focus(); return; }
+        if (ex.murph && ex.entries.some(x => x.id !== id && x.year === f.year)){ toast(`${f.year} is already logged`); return; }
+        closeModal(); updateEntry(ex, id, f);
+      };
+    });
+}
+document.addEventListener('click', ev => {
+  const ed = ev.target.closest('[data-edit]'), dl = ev.target.closest('[data-del]');
+  if (ed){ openEditEntry(ed.dataset.ex, ed.dataset.edit); return; }
+  if (dl){ const ex = exById(dl.dataset.ex); if (ex) deleteEntry(ex, dl.dataset.del); }
+});
+
+/* ---------- Render: PR table ---------- */
+function cellHTML(ex, e, showEst){
+  if (!e) return `<span class="t-cell"><span class="t-val t-empty">—</span></span>`;
+  return `<span class="t-cell"><span class="t-val">${fmtVal(ex, e.value)}${showEst ? estMark(e) : ''}</span><span class="t-date">${whenText(e)}</span></span>`;
+}
+function rowHTML(ex){
+  const b = bestOf(ex), l = lastOf(ex);
+  return `<button class="t-row" data-open="${ex.id}"><span class="t-name">${esc(ex.name)}${ex.murph ? '<span class="chev">&rsaquo;</span>' : ''}</span>` +
+         cellHTML(ex, b, true) + cellHTML(ex, l, true) + `</button>`;
+}
+function renderTable(){
+  const head = lbl => `<div class="t-head"><span>${lbl}</span><span>All-Time PR</span><span>Last</span></div>`;
+  const lifts = data.exercises.filter(x => x.kind === 'lift'), times = data.exercises.filter(x => x.kind === 'time');
+  $('tblLifts').innerHTML = head('Exercise') + (lifts.length ? lifts.map(rowHTML).join('') : `<div class="empty-note">No lifts yet.</div>`);
+  $('tblTimes').innerHTML = head('Workout') + (times.length ? times.map(rowHTML).join('') : `<div class="empty-note">No benchmarks yet.</div>`);
+}
+document.querySelector('#view-prs').addEventListener('click', ev => {
+  const r = ev.target.closest('[data-open]'); if (!r) return;
+  const ex = exById(r.dataset.open); if (!ex) return;
+  if (ex.murph) showView('murph', 1); else openDetail(ex.id);
+});
+
+/* ---------- Render: exercise detail ---------- */
+let detailId = null;
+function openDetail(id){
+  detailId = id;
+  view = 'prs';
+  document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-detail'; });
+  renderDetail(); window.scrollTo(0, 0);
+  const el = $('view-detail');
+  if (el.animate && !(reduceMotion && reduceMotion.matches)) el.animate([{transform:'translateX(28px)'}, {transform:'translateX(0)'}], {duration:200, easing:'ease-out'});
+}
+function closeDetail(){
+  detailId = null;
+  document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-prs'; });
+  renderTable();
+}
+function pctHTML(ex, b){
+  if (!b) return `<div class="empty-note">Log a lift to see percentages.</div>`;
+  const rows = [];
+  for (let p = 50; p <= 100; p += 5) rows.push(`<div class="pct-row${p === 100 ? ' top' : ''}"><span>${p}%</span><b>${Math.round(b.value * p / 100 / 5) * 5}<small>lb</small></b></div>`);
+  // fill column-first: 50–75 left, 80–100 right
+  const left = rows.slice(0, 6), right = rows.slice(6);
+  return `<div class="pct-head">Based on all-time PR <b>${fmtLb(b.value)} lb${estMark(b)}</b>${b.est ? ' &middot; <span style="color:var(--red-hi)">estimated PR</span>' : ''}<br>Rounded to nearest 5 lb</div>` +
+         `<div class="pct-grid"><div>${left.join('')}</div><div>${right.join('')}</div></div>`;
+}
+function historyHTML(ex){
+  if (!ex.entries.length) return `<div class="empty-note">No entries yet.</div>`;
+  const b = bestOf(ex);
+  return [...ex.entries].sort(byWhen).reverse().map(e =>
+    `<div class="h-row"><div class="h-left"><div class="h-date">${whenLong(e)}${e === b ? '<span class="badge pr">PR</span>' : ''}${e.mod ? '<span class="badge">MOD</span>' : ''}</div>` +
+    (e.note ? `<div class="h-note">${esc(e.note)}</div>` : '') + `</div>` +
+    `<div class="h-val">${fmtVal(ex, e.value)}${estMark(e)}${unit(ex)}</div>` +
+    `<button class="icon-btn" data-ex="${ex.id}" data-edit="${e.id}">EDIT</button><button class="icon-btn" data-ex="${ex.id}" data-del="${e.id}">DEL</button></div>`
+  ).join('');
+}
+function renderDetail(){
+  const ex = exById(detailId);
+  if (!ex){ closeDetail(); return; }
+  const b = bestOf(ex), l = lastOf(ex), isLift = ex.kind === 'lift';
+  const tv = e => e ? `${fmtVal(ex, e.value)}${estMark(e)}${isLift ? ' <small>LB</small>' : ''}` : '—';
+  const el = $('view-detail');
+  el.innerHTML =
+    `<button class="back" id="dBack"><b>&lsaquo;</b>All PRs</button>` +
+    `<div class="d-head"><div class="d-name">${esc(ex.name)}</div><button class="icon-btn" id="dRename">EDIT</button></div>` +
+    `<div class="grid2">` +
+      tile('All-Time PR', tv(b), b ? whenLong(b) + (b.est ? ' · Est.' : '') : 'Nothing logged') +
+      tile(isLift ? 'Last Lifted' : 'Last Done', tv(l), l ? whenLong(l) + (l.est ? ' · Est.' : '') : 'Nothing logged') +
+    `</div>` +
+    `<div class="rule">${isLift ? 'Log a Lift' : 'Log a Time'}</div>` +
+    `<div class="card" id="dForm">${entryFormHTML(ex, null)}<button class="btn chamfer" id="dLog">${isLift ? 'Log Lift' : 'Log Time'}</button></div>` +
+    (isLift ? `<div class="rule">Percentages</div><div class="card">${pctHTML(ex, b)}</div>` : '') +
+    `<div class="rule">History</div><div class="card">${historyHTML(ex)}</div>`;
+  bindFormInputs($('dForm'));
+  $('dBack').onclick = closeDetail;
+  $('dRename').onclick = () => openExerciseEdit(ex);
+  $('dLog').onclick = () => {
+    const f = readForm(ex, $('dForm'), true);
+    if (f.err){ toast(f.err); const i = $('dForm').querySelector(f.focus); i && i.focus(); return; }
+    document.activeElement && document.activeElement.blur();
+    addEntry(ex, f);
+  };
+}
+
+/* ---------- Add / rename / delete exercise ---------- */
+function openExerciseEdit(ex){
+  openModal(
+    `<div class="modal-title">Edit Exercise</div><div class="modal-sub">${ex.kind === 'lift' ? 'Weight (lb)' : 'Time'} &middot; ${ex.entries.length} ${ex.entries.length === 1 ? 'entry' : 'entries'}</div>` +
+    `<input class="inp wide" id="nName" type="text" maxlength="40" autocomplete="off" value="${esc(ex.name)}">` +
+    `<div class="row2"><button class="btn chamfer small ghost" id="nCancel">Cancel</button><button class="btn chamfer small" id="nSave">Save</button></div>` +
+    (ex.murph ? '' : `<button class="btn chamfer small ghost" id="nDel">Delete Exercise</button>`),
+    c => {
+      c.querySelector('#nCancel').onclick = closeModal;
+      c.querySelector('#nSave').onclick = () => {
+        const n = c.querySelector('#nName').value.trim();
+        if (!n){ toast('Enter a name'); return; }
+        ex.name = n.slice(0, 40); save(); closeModal(); renderAll(); toast('Name updated');
+      };
+      const del = c.querySelector('#nDel');
+      if (del) del.onclick = () => {
+        c.innerHTML = `<div class="modal-title">Delete ${esc(ex.name)}?</div><div class="modal-sub">This removes the exercise and its ${ex.entries.length} ${ex.entries.length === 1 ? 'entry' : 'entries'}. You can undo right after.</div>` +
+          `<div class="row2"><button class="btn chamfer small ghost" id="xNo">Cancel</button><button class="btn chamfer small" id="xYes">Delete</button></div>`;
+        c.querySelector('#xNo').onclick = closeModal;
+        c.querySelector('#xYes').onclick = () => {
+          const i = data.exercises.indexOf(ex); if (i < 0) return;
+          data.exercises.splice(i, 1); save(); closeModal(); closeDetail(); renderAll();
+          toast(`Deleted ${ex.name}`, 'Undo', () => { data.exercises.splice(i, 0, ex); save(); renderAll(); });
+        };
+      };
+    });
+}
+$('addExBtn').onclick = () => {
+  let kind = 'lift';
+  openModal(
+    `<div class="modal-title">Add Exercise</div><div class="modal-sub">Weight goes under Lifts; time goes under Benchmarks &amp; Cardio.</div>` +
+    `<input class="inp wide" id="aName" type="text" maxlength="40" autocomplete="off" placeholder="Name">` +
+    `<div class="seg" id="aKind" style="margin-top:10px"><button data-k="lift" class="on">Weight</button><button data-k="time">Time</button></div>` +
+    `<div class="row2"><button class="btn chamfer small ghost" id="aCancel">Cancel</button><button class="btn chamfer small" id="aSave">Add</button></div>`,
+    c => {
+      c.querySelector('#aKind').onclick = ev => {
+        const b = ev.target.closest('[data-k]'); if (!b) return;
+        kind = b.dataset.k; c.querySelectorAll('#aKind button').forEach(x => x.classList.toggle('on', x === b));
+      };
+      c.querySelector('#aCancel').onclick = closeModal;
+      c.querySelector('#aSave').onclick = () => {
+        const n = c.querySelector('#aName').value.trim();
+        if (!n){ toast('Enter a name'); return; }
+        const ex = {id:uid(), name:n.slice(0, 40), kind, murph:false, entries:[]};
+        // insert after the last exercise of the same kind
+        let at = -1; data.exercises.forEach((x, i) => { if (x.kind === kind) at = i; });
+        data.exercises.splice(at + 1, 0, ex);
+        save(); closeModal(); renderAll(); openDetail(ex.id);
+      };
+      setTimeout(() => c.querySelector('#aName').focus(), 50);
+    });
+};
+
+/* ---------- Render: Murph ---------- */
+let mSel = null, mState = null;
+function murphSorted(){ const m = murphEx(); return m ? [...m.entries].sort(byWhen) : []; }
+function prevClean(list, i){ for (let j = i - 1; j >= 0; j--) if (!list[j].mod) return list[j]; return null; }
+function drawMurph(){
+  const svg = $('mGraph'), list = murphSorted(), ex = murphEx(), best = ex ? bestOf(ex) : null;
+  const W = Math.max(280, svg.clientWidth || svg.parentNode.clientWidth - 32), H = 240;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W);
+  if (!list.length){ svg.innerHTML = `<text class="g-axis" x="${W/2}" y="${H/2}" text-anchor="middle">Log a year to start the graph</text>`; mState = null; return; }
+  const pl = 40, pr = 16, pt = 22, pb = 26, pw = W - pl - pr, ph = H - pt - pb;
+  const vals = list.map(e => e.value);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const span = Math.max(hi - lo, 60);
+  const step = span <= 300 ? 60 : span <= 900 ? 120 : span <= 1800 ? 300 : 600;
+  lo = Math.floor((lo - span * 0.15) / step) * step; hi = Math.ceil((hi + span * 0.15) / step) * step;
+  if (lo < 0) lo = 0;
+  const y = v => pt + ph * (1 - (v - lo) / (hi - lo));      // longer times sit higher
+  const y0 = list[0].year, y1 = list[list.length - 1].year;
+  const inset = 22, x = yr => y1 === y0 ? pl + pw / 2 : pl + inset + (pw - 2 * inset) * (yr - y0) / (y1 - y0);
+  let out = '';
+  for (let v = lo; v <= hi + 1e-9; v += step){
+    out += `<line class="g-grid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/>`;
+    out += `<text class="g-axis" x="${pl - 6}" y="${y(v) + 3}" text-anchor="end">${fmtTime(v)}</text>`;
+  }
+  if (best) out += `<line class="g-pr" x1="${pl}" x2="${W - pr}" y1="${y(best.value)}" y2="${y(best.value)}"/>`;
+  out += `<path class="g-line" d="${list.map((e, i) => (i ? 'L' : 'M') + x(e.year) + ',' + y(e.value)).join('')}"/>`;
+  list.forEach((e, i) => {
+    const cx = x(e.year), cy = y(e.value), isPR = e === best;
+    if (isPR) out += `<circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="#f3ecdc" stroke-width="1.5"/>`;
+    out += e.mod ? `<circle cx="${cx}" cy="${cy}" r="5" fill="#070707" stroke="#D40000" stroke-width="2"/>`
+                 : `<circle cx="${cx}" cy="${cy}" r="5" fill="#D40000"/>`;
+    const above = cy - 13 > pt - 8;
+    out += `<text class="g-lbl" x="${cx}" y="${above ? cy - 13 : cy + 20}" text-anchor="middle">${fmtTime(e.value)}</text>`;
+    out += `<text class="g-axis" x="${cx}" y="${H - 8}" text-anchor="middle">${e.year}</text>`;
+  });
+  out += `<g id="mSelG"></g>`;
+  svg.innerHTML = out;
+  mState = {list, xs:list.map(e => x(e.year)), ys:list.map(e => y(e.value)), W, best};
+  if (mSel != null && mSel < list.length) selectMurph(mSel); else defaultReadout();
+}
+function readoutFor(i){
+  const {list, best} = mState, e = list[i], p = prevClean(list, i);
+  let s = `${e.year} · ${fmtTime(e.value)}`;
+  if (e === best) s += ' · PR';
+  if (e.mod) s += ' · Modified';
+  else if (p) s += ` · ${fmtDelta(e.value - p.value)} vs ${p.year}`;
+  if (e.note) s += ` · ${e.note}`;
+  return s;
+}
+function defaultReadout(){ $('mReadout').textContent = mState ? 'Tap a point for details' : ''; }
+function selectMurph(i){
+  mSel = i;
+  $('mSelG').innerHTML = `<circle class="g-sel" cx="${mState.xs[i]}" cy="${mState.ys[i]}" r="11"/>`;
+  $('mReadout').textContent = readoutFor(i);
+}
+$('mGraph').addEventListener('click', ev => {
+  if (!mState) return;
+  const r = $('mGraph').getBoundingClientRect(), px = (ev.clientX - r.left) * (mState.W / r.width);
+  let bi = 0; mState.xs.forEach((xx, i) => { if (Math.abs(xx - px) < Math.abs(mState.xs[bi] - px)) bi = i; });
+  selectMurph(bi);
+});
+function renderMurph(){
+  const ex = murphEx(), list = murphSorted(), best = ex ? bestOf(ex) : null, last = list[list.length - 1];
+  drawMurph();
+  let trend = '—', trendSub = 'Needs two clean years', cls = '';
+  if (last){
+    if (last.mod){ trend = '—'; trendSub = `${last.year} was modified`; }
+    else {
+      const p = prevClean(list, list.length - 1);
+      if (p){ const d = last.value - p.value; trend = fmtDelta(d); trendSub = `${last.year} vs ${p.year} · ${d < 0 ? 'faster' : d > 0 ? 'slower' : 'same'}`; cls = d < 0 ? 'good' : d > 0 ? 'warn' : ''; }
+    }
+  }
+  const avgList = list.filter(e => !e.mod);
+  const avg = avgList.length ? avgList.reduce((a, e) => a + e.value, 0) / avgList.length : null;
+  $('mTiles').innerHTML =
+    tile('All-Time PR', best ? fmtTime(best.value) : '—', best ? String(best.year) : 'Nothing logged') +
+    tile('Last', last ? fmtTime(last.value) : '—', last ? `${last.year}${last.mod ? ' · Modified' : ''}` : 'Nothing logged') +
+    tile('Year over Year', trend, trendSub, cls) +
+    tile('Average', avg ? fmtTime(avg) : '—', `${avgList.length} ${avgList.length === 1 ? 'year' : 'years'} · excl. modified`);
+  // form
+  if (ex){
+    $('mForm').innerHTML = entryFormHTML(ex, null) + `<button class="btn chamfer" id="mLog">Log Murph</button>`;
+    bindFormInputs($('mForm'));
+    $('mLog').onclick = () => {
+      const f = readForm(ex, $('mForm'), true);
+      if (f.err){ toast(f.err); const i = $('mForm').querySelector(f.focus); i && i.focus(); return; }
+      if (ex.entries.some(x => x.year === f.year)){ toast(`${f.year} is already logged · edit it below`); return; }
+      document.activeElement && document.activeElement.blur();
+      mSel = null; addEntry(ex, f);
+    };
+  }
+  // list
+  if (!list.length){ $('mList').innerHTML = `<div class="empty-note">No years logged.</div>`; return; }
+  $('mList').innerHTML = list.map((e, i) => {
+    const p = prevClean(list, i);
+    const delta = !e.mod && p ? `<span class="h-delta">${fmtDelta(e.value - p.value)} vs ${p.year}</span>` : '';
+    return {i, html:`<div class="h-row"><div class="h-left"><div class="h-date">${e.year}${e === best ? '<span class="badge pr">PR</span>' : ''}${e.mod ? '<span class="badge">MOD</span>' : ''}</div>` +
+      (e.note ? `<div class="h-note">${esc(e.note)}</div>` : '') + `</div>` +
+      `<div class="h-val">${fmtTime(e.value)}${delta}</div>` +
+      `<button class="icon-btn" data-ex="${ex.id}" data-edit="${e.id}">EDIT</button><button class="icon-btn" data-ex="${ex.id}" data-del="${e.id}">DEL</button></div>`};
+  }).reverse().map(o => o.html).join('');
+}
+
+/* ---------- Settings: export / import ---------- */
+$('exportBtn').onclick = async () => {
+  const name = `crossfit-prs-${todayKey()}.json`;
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  try {
+    const file = new File([blob], name, {type:'application/json'});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'CrossFit PRs backup'}); return; }
+  } catch(e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+  if (!f) return;
+  let incoming = null;
+  try { incoming = normalize(JSON.parse(await f.text())); } catch(err) {}
+  if (!incoming){ toast('That file is not a valid backup'); return; }
+  const count = d => d.exercises.reduce((a, x) => a + x.entries.length, 0);
+  openModal(
+    `<div class="modal-title">Replace Data?</div>` +
+    `<div class="modal-sub">This replaces ${data.exercises.length} exercises (${count(data)} entries) on this device with ${incoming.exercises.length} exercises (${count(incoming)} entries) from the backup.</div>` +
+    `<div class="row2"><button class="btn chamfer small ghost" id="impNo">Cancel</button><button class="btn chamfer small" id="impYes">Replace</button></div>`,
+    c => {
+      c.querySelector('#impNo').onclick = closeModal;
+      c.querySelector('#impYes').onclick = () => { data = incoming; save(); closeModal(); detailId = null; showView('prs'); renderAll(); toast('Backup imported'); };
+    });
+});
+
+/* ---------- Tabs ---------- */
+let view = 'prs';
+const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+function showView(v, dir){
+  view = v; detailId = null;
+  document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-' + v; });
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === v));
+  if (v === 'prs') renderTable();
+  if (v === 'murph') renderMurph();
+  window.scrollTo(0, 0);
+  if (dir && !(reduceMotion && reduceMotion.matches)){
+    const el = $('view-' + v);
+    if (el.animate) el.animate([{transform:`translateX(${dir * 28}px)`}, {transform:'translateX(0)'}], {duration:200, easing:'ease-out'});
+  }
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+
+/* ---------- Swipe between tabs ---------- */
+const TAB_ORDER = [...document.querySelectorAll('.tab')].map(t => t.dataset.view);
+const SWIPE = {minX:60, ratio:1.5, maxMs:700, edge:24};
+const FIELD_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+let swipeStart = null;
+function swipeBlocked(target){
+  if (!$('modal').hidden) return true;
+  const a = document.activeElement;
+  if (a && a !== document.body && a.matches && a.matches(FIELD_SEL)) return true;
+  if (target && target.closest && target.closest('.tabbar, #mGraph, ' + FIELD_SEL)) return true;
+  return false;
+}
+document.addEventListener('touchstart', e => {
+  swipeStart = null;
+  if (e.touches.length !== 1) return;
+  const t = e.touches[0];
+  if (t.clientX < SWIPE.edge || t.clientX > window.innerWidth - SWIPE.edge) return;
+  if (swipeBlocked(e.target)) return;
+  swipeStart = {x:t.clientX, y:t.clientY, time:Date.now()};
+}, {passive:true});
+document.addEventListener('touchcancel', () => { swipeStart = null; }, {passive:true});
+document.addEventListener('touchend', e => {
+  const s = swipeStart; swipeStart = null;
+  if (!s || e.touches.length) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - s.x, dy = t.clientY - s.y, dt = Date.now() - s.time;
+  if (Math.abs(dx) < SWIPE.minX || Math.abs(dx) < SWIPE.ratio * Math.abs(dy) || dt >= SWIPE.maxMs) return;
+  if (swipeBlocked(null)) return;
+  if (detailId){ if (dx > 0) closeDetail(); return; }        // swipe right on a detail page goes back
+  const i = TAB_ORDER.indexOf(view), next = i + (dx < 0 ? 1 : -1);
+  if (i < 0 || next < 0 || next >= TAB_ORDER.length) return;
+  showView(TAB_ORDER[next], dx < 0 ? 1 : -1);
+}, {passive:true});
+
+/* ---------- Render all ---------- */
+function renderAll(){
+  renderTable();
+  if (detailId) renderDetail();
+  if (view === 'murph') renderMurph();
+}
+let rT = null;
+window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (view === 'murph') drawMurph(); }, 150); });
+
+renderAll();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+})();
+</script>
+</body>
+</html>
