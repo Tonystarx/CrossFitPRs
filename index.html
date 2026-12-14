@@ -54,7 +54,15 @@ main{overflow-x:hidden}
 /* PR table */
 .t-head,.t-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
 .t-head{font-size:9px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase;padding:10px 0 8px;border-bottom:1px solid var(--red)}
-.t-head span:not(:first-child){text-align:right}
+.t-head .sh{background:none;border:none;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;
+  display:flex;align-items:center;gap:4px;min-height:24px;touch-action:manipulation}
+.t-head .sh:not(:first-child){justify-content:flex-end;text-align:right}
+.t-head .sh.on{color:var(--cream)}
+.t-head .sh .ar{color:var(--red-hi);font-size:9px;letter-spacing:0}
+.t-tools{display:flex;justify-content:flex-end;padding-top:8px}
+.reset{background:none;border:1px solid var(--line);color:var(--muted);font-size:9px;letter-spacing:.22em;text-transform:uppercase;padding:4px 8px}
+.reset:disabled{opacity:.35}
+.reset:not(:disabled){border-color:var(--red);color:var(--cream)}
 .t-row{width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--cream);text-align:left;padding:10px 0;touch-action:manipulation}
 .t-row:last-child{border-bottom:none}
 .t-row:active{background:var(--red-faint)}
@@ -497,13 +505,48 @@ function rowHTML(ex){
   return `<button class="t-row" data-open="${ex.id}"><span class="t-name">${esc(ex.name)}${ex.murph ? '<span class="chev">&rsaquo;</span>' : ''}</span>` +
          cellHTML(ex, b, true) + cellHTML(ex, l, true) + `</button>`;
 }
+/* Sorting: per table; tap cycles ascending -> descending -> original order */
+const SORT_STORE = 'crossfitPRs.sort';
+let sortState = {lift:{col:null, dir:1}, time:{col:null, dir:1}};
+try { const s = JSON.parse(localStorage.getItem(SORT_STORE)); for (const k of ['lift','time']) if (s && s[k] && ['name','best','last'].includes(s[k].col) && (s[k].dir === 1 || s[k].dir === -1)) sortState[k] = s[k]; } catch(e) {}
+const saveSort = () => { try { localStorage.setItem(SORT_STORE, JSON.stringify(sortState)); } catch(e) {} };
+function cycleSort(kind, col){
+  const st = sortState[kind];
+  if (st.col !== col) sortState[kind] = {col, dir:1};
+  else if (st.dir === 1) sortState[kind] = {col, dir:-1};
+  else sortState[kind] = {col:null, dir:1};
+  saveSort(); renderTable();
+}
+const dateOf = e => !e ? null : e.date ? e.date : e.year ? `${e.year}-12-31` : null;
+function sortedList(kind){
+  const list = data.exercises.filter(x => x.kind === kind), st = sortState[kind];
+  if (!st.col) return list;
+  const rows = list.map((ex, i) => ({ex, i, k: st.col === 'name' ? ex.name : dateOf(st.col === 'best' ? bestOf(ex) : lastOf(ex))}));
+  rows.sort((a, b) => {
+    if (a.k == null || b.k == null) return (a.k == null) - (b.k == null) || a.i - b.i;   // undated always at the bottom
+    const c = st.col === 'name' ? a.k.localeCompare(b.k, 'en', {sensitivity:'base', numeric:true}) : (a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
+    return c * st.dir || a.i - b.i;
+  });
+  return rows.map(r => r.ex);
+}
 function renderTable(){
-  const head = lbl => `<div class="t-head"><span>${lbl}</span><span>All-Time PR</span><span>Last</span></div>`;
-  const lifts = data.exercises.filter(x => x.kind === 'lift'), times = data.exercises.filter(x => x.kind === 'time');
-  $('tblLifts').innerHTML = head('Exercise') + (lifts.length ? lifts.map(rowHTML).join('') : `<div class="empty-note">No lifts yet.</div>`);
-  $('tblTimes').innerHTML = head('Workout') + (times.length ? times.map(rowHTML).join('') : `<div class="empty-note">No benchmarks yet.</div>`);
+  const head = (kind, lbl) => {
+    const st = sortState[kind];
+    const h = (col, text) => {
+      const on = st.col === col;
+      const ar = on ? `<span class="ar">${st.dir === 1 ? '&#9650;' : '&#9660;'}</span>` : '';
+      return `<button class="sh${on ? ' on' : ''}" data-sort="${col}" data-kind="${kind}" aria-label="Sort by ${text}">${text}${ar}</button>`;
+    };
+    return `<div class="t-tools"><button class="reset" data-reset="${kind}"${st.col ? '' : ' disabled'}>&#8634; Reset</button></div>` +
+           `<div class="t-head">${h('name', lbl)}${h('best', 'All-Time PR')}${h('last', 'Last')}</div>`;
+  };
+  const lifts = sortedList('lift'), times = sortedList('time');
+  $('tblLifts').innerHTML = head('lift', 'Exercise') + (lifts.length ? lifts.map(rowHTML).join('') : `<div class="empty-note">No lifts yet.</div>`);
+  $('tblTimes').innerHTML = head('time', 'Workout') + (times.length ? times.map(rowHTML).join('') : `<div class="empty-note">No benchmarks yet.</div>`);
 }
 document.querySelector('#view-prs').addEventListener('click', ev => {
+  const sh = ev.target.closest('[data-sort]'); if (sh){ cycleSort(sh.dataset.kind, sh.dataset.sort); return; }
+  const rs = ev.target.closest('[data-reset]'); if (rs){ sortState[rs.dataset.reset] = {col:null, dir:1}; saveSort(); renderTable(); return; }
   const r = ev.target.closest('[data-open]'); if (!r) return;
   const ex = exById(r.dataset.open); if (!ex) return;
   if (ex.murph) showView('murph', 1); else openDetail(ex.id);
