@@ -70,6 +70,9 @@ main{overflow-x:hidden}
 .t-date{display:block;font-size:10px;color:var(--muted);letter-spacing:.04em;margin-top:2px;font-variant-numeric:tabular-nums}
 .est{color:var(--red-hi);font-weight:700;margin-left:1px}
 .t-empty{color:#4a4a4a}
+.glow-key{color:#fff;text-shadow:0 0 6px rgba(255,42,31,.75),0 0 14px rgba(212,0,0,.45)}
+.t-cell.glow .t-val{color:#fff;text-shadow:0 0 6px rgba(255,42,31,.75),0 0 14px rgba(212,0,0,.45)}
+.t-cell.glow .t-date{color:#c9b9a6;text-shadow:0 0 6px rgba(212,0,0,.4)}
 .foot-legend{font-size:11px;color:var(--muted);letter-spacing:.06em;text-align:center;margin:4px 0 0;line-height:1.6}
 .foot-legend .est{margin:0 2px 0 0}
 
@@ -197,7 +200,7 @@ main{overflow-x:hidden}
       <div class="card tight" id="tblLifts"></div>
       <div class="rule">Benchmarks &amp; Cardio</div>
       <div class="card tight" id="tblTimes"></div>
-      <div class="foot-legend"><span class="est">*</span>Estimated &middot; used for percentage work<br>Tap a row to log, edit, or see history</div>
+      <div class="foot-legend"><span class="est">*</span>Estimated &middot; used for percentage work<br><span class="glow-key">Glow</span> = 5 most recent lifts<br>Tap a row to log, edit, or see history</div>
       <button class="btn chamfer small ghost" id="addExBtn" style="margin-top:16px">Add Exercise</button>
     </section>
 
@@ -491,14 +494,22 @@ document.addEventListener('click', ev => {
 });
 
 /* ---------- Render: PR table ---------- */
-function cellHTML(ex, e, showEst){
+function cellHTML(ex, e, showEst, glow){
   if (!e) return `<span class="t-cell"><span class="t-val t-empty">—</span></span>`;
-  return `<span class="t-cell"><span class="t-val">${fmtVal(ex, e.value)}${showEst ? estMark(e) : ''}</span><span class="t-date">${whenText(e)}</span></span>`;
+  return `<span class="t-cell${glow ? ' glow' : ''}"><span class="t-val">${fmtVal(ex, e.value)}${showEst ? estMark(e) : ''}</span><span class="t-date">${whenText(e)}</span></span>`;
 }
-function rowHTML(ex){
-  const b = bestOf(ex), l = lastOf(ex);
+/* Recent glow: the 5 lifts whose Last entry has the most recent date (undated never glow).
+   Last always glows; All-Time also glows when that recent entry is the PR. */
+const RECENT_N = 5;
+function recentLiftIds(){
+  const rows = data.exercises.filter(x => x.kind === 'lift').map(ex => ({ex, l:lastOf(ex)})).filter(r => r.l && r.l.date);
+  rows.sort((a, b) => a.l.date < b.l.date ? 1 : a.l.date > b.l.date ? -1 : b.l.ts - a.l.ts);
+  return new Set(rows.slice(0, RECENT_N).map(r => r.ex.id));
+}
+function rowHTML(ex, recent){
+  const b = bestOf(ex), l = lastOf(ex), hot = !!(recent && recent.has(ex.id));
   return `<button class="t-row" data-open="${ex.id}"><span class="t-name">${esc(ex.name)}${ex.murph ? '<span class="chev">&rsaquo;</span>' : ''}</span>` +
-         cellHTML(ex, b, true) + cellHTML(ex, l, true) + `</button>`;
+         cellHTML(ex, b, true, hot && b === l) + cellHTML(ex, l, true, hot) + `</button>`;
 }
 /* Sorting: per table; tap cycles ascending -> descending -> original order */
 const SORT_STORE = 'crossfitPRs.sort';
@@ -535,8 +546,9 @@ function renderTable(){
     return `<div class="t-head">${h('name', lbl)}${h('best', 'All-Time PR')}${h('last', 'Last')}</div>`;
   };
   const lifts = sortedList('lift'), times = sortedList('time');
-  $('tblLifts').innerHTML = head('lift', 'Exercise') + (lifts.length ? lifts.map(rowHTML).join('') : `<div class="empty-note">No lifts yet.</div>`);
-  $('tblTimes').innerHTML = head('time', 'Workout') + (times.length ? times.map(rowHTML).join('') : `<div class="empty-note">No benchmarks yet.</div>`);
+  const recent = recentLiftIds();
+  $('tblLifts').innerHTML = head('lift', 'Exercise') + (lifts.length ? lifts.map(ex => rowHTML(ex, recent)).join('') : `<div class="empty-note">No lifts yet.</div>`);
+  $('tblTimes').innerHTML = head('time', 'Workout') + (times.length ? times.map(ex => rowHTML(ex, null)).join('') : `<div class="empty-note">No benchmarks yet.</div>`);
 }
 document.querySelector('#view-prs').addEventListener('click', ev => {
   const sh = ev.target.closest('[data-sort]'); if (sh){ cycleSort(sh.dataset.kind, sh.dataset.sort); return; }
